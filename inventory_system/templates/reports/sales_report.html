@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1 class="page-title"><i class="bi bi-receipt-cutoff me-2 text-primary"></i>{{ title }}</h1>
+    <div class="d-flex gap-2">
+        <a href="{% url 'reports:export_sales_excel' %}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-2"></i>Excel</a>
+        <a href="{% url 'reports:export_sales_pdf' %}" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-2"></i>PDF</a>
+    </div>
+</div>
+
+<!-- Period selector -->
+<div class="data-card mb-4">
+    <div class="p-3 d-flex gap-3">
+        <a href="?period=daily" class="btn {% if period == 'daily' %}btn-primary{% else %}btn-outline-primary{% endif %}">Daily</a>
+        <a href="?period=weekly" class="btn {% if period == 'weekly' %}btn-primary{% else %}btn-outline-primary{% endif %}">Weekly</a>
+        <a href="?period=monthly" class="btn {% if period == 'monthly' %}btn-primary{% else %}btn-outline-primary{% endif %}">Monthly</a>
+    </div>
+</div>
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card stat-card-primary">
+            <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ totals.total_sales|default:"0" }}</div>
+                <div class="stat-label">Total Transactions</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card stat-card-success">
+            <div class="stat-icon"><i class="bi bi-currency-rupee"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">₹{{ totals.total_revenue|floatformat:2|default:"0.00" }}</div>
+                <div class="stat-label">Total Revenue</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card stat-card-info">
+            <div class="stat-icon"><i class="bi bi-layers"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ totals.total_quantity|default:"0" }}</div>
+                <div class="stat-label">Units Sold</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="data-card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr><th>#</th><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Staff</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+                {% for sale in sales %}
+                <tr>
+                    <td><small>#{{ sale.pk }}</small></td>
+                    <td>{{ sale.product.name }}</td>
+                    <td>{{ sale.quantity }}</td>
+                    <td>₹{{ sale.unit_price }}</td>
+                    <td class="text-success fw-semibold">₹{{ sale.total_amount }}</td>
+                    <td>{{ sale.staff_user.username|default:"—" }}</td>
+                    <td>{{ sale.date|date:"d M Y, H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-5">No sales in this period.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

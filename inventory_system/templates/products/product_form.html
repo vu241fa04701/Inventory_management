@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard:home' %}">Home</a></li>
+<li class="breadcrumb-item"><a href="{% url 'products:list' %}">Products</a></li>
+<li class="breadcrumb-item active">{{ title }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-{% if edit %}pencil{% else %}plus-circle{% endif %} me-2 text-primary"></i>{{ title }}</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-xl-8">
+        <div class="data-card">
+            <div class="data-card-header">
+                <h6 class="data-card-title">Product Information</h6>
+            </div>
+            <div class="p-4">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Product Name *</label>
+                            {{ form.name }}
+                            {% if form.name.errors %}<div class="text-danger small">{{ form.name.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">SKU *</label>
+                            {{ form.sku }}
+                            {% if form.sku.errors %}<div class="text-danger small">{{ form.sku.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Category</label>
+                            {{ form.category }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Supplier</label>
+                            {{ form.supplier }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Description</label>
+                            {{ form.description }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Cost Price (₹) *</label>
+                            {{ form.cost_price }}
+                            {% if form.cost_price.errors %}<div class="text-danger small">{{ form.cost_price.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Selling Price (₹) *</label>
+                            {{ form.selling_price }}
+                            {% if form.selling_price.errors %}<div class="text-danger small">{{ form.selling_price.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Quantity</label>
+                            {{ form.quantity }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Reorder Level</label>
+                            {{ form.reorder_level }}
+                            <div class="form-text">Alert when stock drops below this number</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Product Image</label>
+                            {{ form.image }}
+                            {% if product and product.image %}
+                            <div class="mt-2">
+                                <img src="{{ product.image.url }}" alt="Current" style="max-height:80px;border-radius:8px;">
+                                <small class="text-muted d-block">Current image</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check form-switch">
+                                {{ form.is_active }}
+                                <label class="form-check-label fw-semibold ms-2">Active Product</label>
+                            </div>
+                        </div>
+                    </div>
+                    <hr class="my-4">
+                    <div class="d-flex gap-3">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-2"></i>{{ title }}
+                        </button>
+                        <a href="{% url 'products:list' %}" class="btn btn-outline-secondary px-4">
+                            <i class="bi bi-x-lg me-2"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

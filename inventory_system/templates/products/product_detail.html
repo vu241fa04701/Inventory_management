@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'products:list' %}">Products</a></li>
+<li class="breadcrumb-item active">{{ product.name }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1 class="page-title"><i class="bi bi-box2 me-2 text-primary"></i>{{ product.name }}</h1>
+    {% if user.is_admin %}
+    <div class="d-flex gap-2">
+        <a href="{% url 'products:update' product.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil me-2"></i>Edit</a>
+        <a href="{% url 'products:delete' product.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash me-2"></i>Delete</a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="data-card text-center p-4">
+            {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="img-fluid rounded mb-3" style="max-height:200px;">
+            {% else %}
+            <div class="product-img-placeholder-lg mb-3"><i class="bi bi-box2"></i></div>
+            {% endif %}
+            <h5>{{ product.name }}</h5>
+            <span class="badge {% if product.quantity == 0 %}bg-danger{% elif product.is_low_stock %}bg-warning text-dark{% else %}bg-success{% endif %} mb-2">
+                {% if product.quantity == 0 %}Out of Stock{% elif product.is_low_stock %}Low Stock{% else %}In Stock{% endif %}
+            </span>
+            <div class="mt-3">
+                <a href="{% url 'inventory:update_stock' product.pk %}" class="btn btn-success w-100 mb-2"><i class="bi bi-layers me-2"></i>Update Stock</a>
+                <a href="{% url 'sales:record' %}" class="btn btn-primary w-100"><i class="bi bi-cart-plus me-2"></i>Record Sale</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="data-card mb-4">
+            <div class="data-card-header"><h6 class="data-card-title">Product Details</h6></div>
+            <div class="p-4">
+                <div class="row g-3">
+                    <div class="col-md-6"><div class="detail-item"><label>SKU</label><span class="badge bg-secondary">{{ product.sku }}</span></div></div>
+                    <div class="col-md-6"><div class="detail-item"><label>Category</label><span>{{ product.category.name|default:"—" }}</span></div></div>
+                    <div class="col-md-6"><div class="detail-item"><label>Supplier</label><span>{{ product.supplier.name|default:"—" }}</span></div></div>
+                    <div class="col-md-6"><div class="detail-item"><label>Current Stock</label><strong class="{% if product.is_low_stock %}text-danger{% else %}text-success{% endif %}">{{ product.quantity }} units</strong></div></div>
+                    <div class="col-md-6"><div class="detail-item"><label>Reorder Level</label><span>{{ product.reorder_level }} units</span></div></div>
+                    <div class="col-md-6"><div class="detail-item"><label>Selling Price</label><strong class="text-success fs-5">₹{{ product.selling_price }}</strong></div></div>
+                    {% if user.is_admin %}
+                    <div class="col-md-6"><div class="detail-item"><label>Cost Price</label><span>₹{{ product.cost_price }}</span></div></div>
+                    <div class="col-md-6"><div class="detail-item"><label>Profit Margin</label><span class="text-info">{{ product.profit_margin|floatformat:1 }}%</span></div></div>
+                    <div class="col-md-6"><div class="detail-item"><label>Stock Value</label><strong>₹{{ product.inventory_value }}</strong></div></div>
+                    {% endif %}
+                    <div class="col-12"><div class="detail-item"><label>Description</label><span>{{ product.description|default:"No description." }}</span></div></div>
+                    <div class="col-md-6"><div class="detail-item"><label>Created</label><span>{{ product.created_at|date:"d M Y" }}</span></div></div>
+                    <div class="col-md-6"><div class="detail-item"><label>Updated</label><span>{{ product.updated_at|date:"d M Y" }}</span></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="data-card">
+            <div class="data-card-header"><h6 class="data-card-title">Recent Stock Transactions</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0">
+                    <thead><tr><th>Type</th><th>Qty</th><th>Before</th><th>After</th><th>By</th><th>Date</th></tr></thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                        <tr>
+                            <td><span class="badge {% if tx.transaction_type == 'add' %}bg-success{% elif tx.transaction_type == 'reduce' or tx.transaction_type == 'sale' %}bg-danger{% else %}bg-info{% endif %}">{{ tx.get_transaction_type_display }}</span></td>
+                            <td>{{ tx.quantity }}</td>
+                            <td>{{ tx.previous_quantity }}</td>
+                            <td>{{ tx.new_quantity }}</td>
+                            <td><small>{{ tx.performed_by.username|default:"—" }}</small></td>
+                            <td><small>{{ tx.created_at|date:"d M, H:i" }}</small></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-3">No transactions yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

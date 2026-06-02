@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Record Sale{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard:home' %}">Home</a></li>
+<li class="breadcrumb-item active">Record Sale</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-cart-plus me-2 text-success"></i>Record Sale</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="data-card">
+            <div class="data-card-header"><h6 class="data-card-title">Sale Details</h6></div>
+            <div class="p-4">
+                <form method="post" id="saleForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Product *</label>
+                        {{ form.product }}
+                        {% if form.product.errors %}<div class="text-danger small">{{ form.product.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <!-- Live price preview -->
+                    <div id="pricePreview" class="alert alert-info py-2 mb-3 d-none">
+                        <div class="d-flex justify-content-between">
+                            <span>Selling Price:</span>
+                            <strong id="unitPriceDisplay">₹0</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Quantity *</label>
+                        {{ form.quantity }}
+                        {% if form.quantity.errors %}<div class="text-danger small">{{ form.quantity.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <!-- Total preview -->
+                    <div id="totalPreview" class="alert alert-success py-2 mb-3 d-none">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">Total Amount:</span>
+                            <strong class="fs-5" id="totalDisplay">₹0</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Notes (optional)</label>
+                        {{ form.notes }}
+                    </div>
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <div class="d-flex gap-3">
+                        <button type="submit" class="btn btn-success flex-fill btn-lg">
+                            <i class="bi bi-check-circle me-2"></i>Confirm Sale
+                        </button>
+                        <a href="{% url 'sales:list' %}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const pricesMap = {{ products_data|safe }};
+const productSel = document.getElementById('id_product');
+const qtyInput = document.getElementById('id_quantity');
+const pricePreview = document.getElementById('pricePreview');
+const totalPreview = document.getElementById('totalPreview');
+const unitPriceDisplay = document.getElementById('unitPriceDisplay');
+const totalDisplay = document.getElementById('totalDisplay');
+
+function updatePreview() {
+    const pid = productSel.value;
+    const qty = parseInt(qtyInput.value) || 0;
+    if (pid && pricesMap[pid]) {
+        const price = parseFloat(pricesMap[pid]);
+        pricePreview.classList.remove('d-none');
+        unitPriceDisplay.textContent = '₹' + price.toFixed(2);
+        if (qty > 0) {
+            totalPreview.classList.remove('d-none');
+            totalDisplay.textContent = '₹' + (price * qty).toFixed(2);
+        } else {
+            totalPreview.classList.add('d-none');
+        }
+    } else {
+        pricePreview.classList.add('d-none');
+        totalPreview.classList.add('d-none');
+    }
+}
+
+productSel.addEventListener('change', updatePreview);
+qtyInput.addEventListener('input', updatePreview);
+</script>
+{% endblock %}

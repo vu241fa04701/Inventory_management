@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Inventory Valuation{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1 class="page-title"><i class="bi bi-cash-stack me-2 text-success"></i>Inventory Valuation Report</h1>
+    <a href="{% url 'reports:export_inventory_excel' %}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-2"></i>Export</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card stat-card-primary">
+            <div class="stat-icon"><i class="bi bi-currency-rupee"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">₹{{ total_value|floatformat:2 }}</div>
+                <div class="stat-label">Total Cost Value</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card stat-card-success">
+            <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">₹{{ total_selling_value|floatformat:2 }}</div>
+                <div class="stat-label">Total Selling Value</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card stat-card-info">
+            <div class="stat-icon"><i class="bi bi-piggy-bank"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">₹{{ potential_profit|floatformat:2 }}</div>
+                <div class="stat-label">Potential Profit</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="data-card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr><th>Product</th><th>Category</th><th>Qty</th><th>Cost/Unit</th><th>Selling/Unit</th><th>Cost Value</th><th>Selling Value</th><th>Margin%</th></tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td><strong>{{ p.name }}</strong><br><small class="text-muted">{{ p.sku }}</small></td>
+                    <td>{{ p.category.name|default:"—" }}</td>
+                    <td>{{ p.quantity }}</td>
+                    <td>₹{{ p.cost_price }}</td>
+                    <td>₹{{ p.selling_price }}</td>
+                    <td>₹{{ p.inventory_value|floatformat:2 }}</td>
+                    <td class="text-success">₹{% widthratio p.selling_price 1 p.quantity %}</td>
+                    <td><span class="badge bg-info">{{ p.profit_margin|floatformat:1 }}%</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-5">No products.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

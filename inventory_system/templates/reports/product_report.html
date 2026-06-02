@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Product Report{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-box2 me-2 text-info"></i>Product Performance Report</h1>
+</div>
+
+<div class="data-card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr><th>Product</th><th>SKU</th><th>Category</th><th>Stock</th><th>Selling Price</th><th>Units Sold</th><th>Revenue</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td><strong>{{ p.name }}</strong></td>
+                    <td><span class="badge bg-secondary">{{ p.sku }}</span></td>
+                    <td>{{ p.category.name|default:"—" }}</td>
+                    <td>{{ p.quantity }}</td>
+                    <td>₹{{ p.selling_price }}</td>
+                    <td>{{ p.total_sold|default:"0" }}</td>
+                    <td class="text-success fw-semibold">₹{{ p.total_revenue|floatformat:2|default:"0.00" }}</td>
+                    <td>
+                        {% if p.quantity == 0 %}<span class="badge bg-danger">Out of Stock</span>
+                        {% elif p.is_low_stock %}<span class="badge bg-warning text-dark">Low Stock</span>
+                        {% else %}<span class="badge bg-success">In Stock</span>{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center py-5 text-muted">No products found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

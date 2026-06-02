@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Staff Management{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard:home' %}">Home</a></li>
+<li class="breadcrumb-item active">Staff Management</li>
+{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title"><i class="bi bi-people me-2 text-primary"></i>Staff Management</h1>
+        <p class="page-subtitle text-muted">Manage user accounts and roles</p>
+    </div>
+    <a href="{% url 'accounts:create_staff' %}" class="btn btn-primary"><i class="bi bi-person-plus me-2"></i>Add User</a>
+</div>
+
+<div class="data-card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr><th>User</th><th>Email</th><th>Role</th><th>Phone</th><th>Status</th><th>Joined</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for u in staff_list %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="user-avatar-sm">{{ u.username|first|upper }}</div>
+                            <div>
+                                <strong>{{ u.get_full_name|default:u.username }}</strong>
+                                <div class="text-muted small">@{{ u.username }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ u.email|default:"—" }}</td>
+                    <td>
+                        <span class="badge {% if u.role == 'admin' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+                            {{ u.get_role_display }}
+                        </span>
+                        {% if u.is_superuser %}<span class="badge bg-danger ms-1">Superuser</span>{% endif %}
+                    </td>
+                    <td>{{ u.phone|default:"—" }}</td>
+                    <td>
+                        {% if u.is_active %}
+                        <span class="badge bg-success">Active</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td><small>{{ u.created_at|date:"d M Y" }}</small></td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{% url 'accounts:edit_staff' u.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                            {% if u != request.user %}
+                            <a href="{% url 'accounts:delete_staff' u.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-5">No users found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

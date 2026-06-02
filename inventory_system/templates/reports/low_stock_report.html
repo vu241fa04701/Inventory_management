@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Low Stock Report{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1 class="page-title"><i class="bi bi-exclamation-triangle me-2 text-warning"></i>Low Stock Report</h1>
+    <a href="{% url 'reports:export_inventory_excel' %}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-2"></i>Export</a>
+</div>
+
+{% if products %}
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <strong>{{ products.count }}</strong> product(s) need restocking!
+</div>
+{% endif %}
+
+<div class="data-card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr><th>Product</th><th>SKU</th><th>Category</th><th>Supplier</th><th>Current Stock</th><th>Reorder Level</th><th>Shortage</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr class="{% if p.quantity == 0 %}table-danger{% else %}table-warning{% endif %}">
+                    <td><strong>{{ p.name }}</strong></td>
+                    <td>{{ p.sku }}</td>
+                    <td>{{ p.category.name|default:"—" }}</td>
+                    <td>{{ p.supplier.name|default:"—" }}</td>
+                    <td>
+                        {% if p.quantity == 0 %}<span class="badge bg-danger">Out of Stock</span>
+                        {% else %}<span class="badge bg-warning text-dark">{{ p.quantity }}</span>{% endif %}
+                    </td>
+                    <td>{{ p.reorder_level }}</td>
+                    <td class="text-danger fw-bold">{{ p.reorder_level|add:"-"|add:p.quantity|default:0 }} needed</td>
+                    <td><a href="{% url 'inventory:update_stock' p.pk %}" class="btn btn-sm btn-outline-primary">Restock</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-success py-5"><i class="bi bi-check-circle-fill me-2"></i>All products are well-stocked!</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Inventory{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard:home' %}">Home</a></li>
+<li class="breadcrumb-item active">Inventory</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title"><i class="bi bi-layers me-2 text-primary"></i>Inventory</h1>
+        <p class="page-subtitle text-muted">Track and manage stock levels</p>
+    </div>
+    <a href="{% url 'inventory:history' %}" class="btn btn-outline-secondary"><i class="bi bi-clock-history me-2"></i>History</a>
+</div>
+
+{% if out_of_stock.exists %}
+<div class="alert alert-danger d-flex align-items-center">
+    <i class="bi bi-x-circle-fill me-3 fs-4"></i>
+    <div><strong>{{ out_of_stock.count }}</strong> product(s) are out of stock!</div>
+</div>
+{% endif %}
+
+{% if low_stock.exists %}
+<div class="alert alert-warning d-flex align-items-center">
+    <i class="bi bi-exclamation-triangle-fill me-3 fs-4"></i>
+    <div><strong>{{ low_stock.count }}</strong> product(s) are running low on stock.</div>
+</div>
+{% endif %}
+
+<div class="data-card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Product</th><th>SKU</th><th>Category</th>
+                    <th>Current Stock</th><th>Reorder Level</th><th>Status</th><th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr class="{% if p.quantity == 0 %}table-danger{% elif p.is_low_stock %}table-warning{% endif %}">
+                    <td><strong>{{ p.name }}</strong></td>
+                    <td><span class="badge bg-secondary">{{ p.sku }}</span></td>
+                    <td>{{ p.category.name|default:"—" }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <strong class="{% if p.quantity == 0 %}text-danger{% elif p.is_low_stock %}text-warning{% else %}text-success{% endif %}">{{ p.quantity }}</strong>
+                            <div class="stock-bar" style="width:80px;height:6px;background:#e9ecef;border-radius:3px;">
+                                <div style="width:{% if p.reorder_level > 0 %}{% widthratio p.quantity p.reorder_level 100 %}{% else %}100{% endif %}%;min-width:4px;max-width:100%;height:100%;background:{% if p.quantity == 0 %}#ef4444{% elif p.is_low_stock %}#f59e0b{% else %}#10b981{% endif %};border-radius:3px;"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ p.reorder_level }}</td>
+                    <td>
+                        {% if p.quantity == 0 %}
+                        <span class="badge bg-danger">Out of Stock</span>
+                        {% elif p.is_low_stock %}
+                        <span class="badge bg-warning text-dark">Low Stock</span>
+                        {% else %}
+                        <span class="badge bg-success">In Stock</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'inventory:update_stock' p.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil-square me-1"></i>Update
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No products in inventory.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

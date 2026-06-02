@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Products{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard:home' %}">Home</a></li>
+<li class="breadcrumb-item active">Products</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title"><i class="bi bi-box2 me-2 text-primary"></i>Products</h1>
+        <p class="page-subtitle text-muted">Manage your product catalog</p>
+    </div>
+    {% if user.is_admin %}
+    <a href="{% url 'products:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-2"></i>Add Product</a>
+    {% endif %}
+</div>
+
+<!-- Filters -->
+<div class="data-card mb-4">
+    <div class="p-3">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control" placeholder="Name or SKU..." value="{{ query }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Category</label>
+                <select name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.pk }}" {% if selected_category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Stock Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All</option>
+                    <option value="low" {% if selected_status == 'low' %}selected{% endif %}>Low Stock</option>
+                    <option value="out" {% if selected_status == 'out' %}selected{% endif %}>Out of Stock</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Products Grid -->
+{% if low_stock_count > 0 %}
+<div class="alert alert-warning py-2">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    <strong>{{ low_stock_count }}</strong> product(s) have low stock.
+    <a href="?status=low" class="alert-link ms-1">View them →</a>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    {% for product in products %}
+    <div class="col-xl-3 col-lg-4 col-md-6">
+        <div class="product-card">
+            <div class="product-img-wrap">
+                {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="product-img">
+                {% else %}
+                <div class="product-img-placeholder"><i class="bi bi-box2"></i></div>
+                {% endif %}
+                {% if product.quantity == 0 %}
+                <span class="product-badge badge-danger">Out of Stock</span>
+                {% elif product.is_low_stock %}
+                <span class="product-badge badge-warning">Low Stock</span>
+                {% else %}
+                <span class="product-badge badge-success">In Stock</span>
+                {% endif %}
+            </div>
+            <div class="product-body">
+                <div class="product-sku text-muted small">{{ product.sku }}</div>
+                <h6 class="product-name">{{ product.name }}</h6>
+                <div class="product-category">
+                    <i class="bi bi-tag me-1"></i>{{ product.category.name|default:"Uncategorized" }}
+                </div>
+                <div class="product-pricing d-flex justify-content-between align-items-center mt-2">
+                    <div>
+                        <div class="selling-price">₹{{ product.selling_price }}</div>
+                        {% if user.is_admin %}<div class="cost-price text-muted small">Cost: ₹{{ product.cost_price }}</div>{% endif %}
+                    </div>
+                    <div class="stock-badge {% if product.quantity == 0 %}text-danger{% elif product.is_low_stock %}text-warning{% else %}text-success{% endif %}">
+                        <i class="bi bi-layers me-1"></i>{{ product.quantity }}
+                    </div>
+                </div>
+            </div>
+            <div class="product-footer">
+                <a href="{% url 'products:detail' product.pk %}" class="btn btn-sm btn-outline-primary flex-fill">
+                    <i class="bi bi-eye me-1"></i>View
+                </a>
+                <a href="{% url 'inventory:update_stock' product.pk %}" class="btn btn-sm btn-outline-success flex-fill">
+                    <i class="bi bi-layers me-1"></i>Stock
+                </a>
+                {% if user.is_admin %}
+                <a href="{% url 'products:update' product.pk %}" class="btn btn-sm btn-outline-secondary flex-fill">
+                    <i class="bi bi-pencil me-1"></i>Edit
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="empty-state">
+            <i class="bi bi-box2 text-muted"></i>
+            <h5 class="mt-3">No products found</h5>
+            <p class="text-muted">Try adjusting filters or add a new product.</p>
+            {% if user.is_admin %}
+            <a href="{% url 'products:create' %}" class="btn btn-primary mt-2"><i class="bi bi-plus me-2"></i>Add First Product</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

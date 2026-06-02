@@ -1,0 +1,300 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Admin Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-speedometer2 me-2 text-primary"></i>Admin Dashboard</h1>
+    <p class="page-subtitle text-muted">Welcome back, {{ user.get_full_name|default:user.username }}! Here's your store overview.</p>
+</div>
+
+<!-- Low Stock Alert Banner -->
+{% if low_stock_count > 0 %}
+<div class="alert alert-warning alert-dismissible fade show d-flex align-items-center" role="alert">
+    <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+    <div>
+        <strong>Low Stock Alert!</strong> {{ low_stock_count }} product(s) are running low on stock.
+        <a href="{% url 'reports:low_stock' %}" class="alert-link ms-2">View Report →</a>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Stats Cards Row -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-primary">
+            <div class="stat-icon"><i class="bi bi-box2-fill"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ total_products }}</div>
+                <div class="stat-label">Total Products</div>
+            </div>
+            <a href="{% url 'products:list' %}" class="stat-link">View All <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-success">
+            <div class="stat-icon"><i class="bi bi-currency-rupee"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">₹{{ total_inventory_value|floatformat:0 }}</div>
+                <div class="stat-label">Inventory Value</div>
+            </div>
+            <a href="{% url 'reports:inventory_valuation' %}" class="stat-link">View Report <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-info">
+            <div class="stat-icon"><i class="bi bi-receipt-cutoff"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">₹{{ total_sales|floatformat:0 }}</div>
+                <div class="stat-label">Total Sales</div>
+            </div>
+            <a href="{% url 'reports:sales' %}" class="stat-link">View Report <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-warning">
+            <div class="stat-icon"><i class="bi bi-calendar-month"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">₹{{ monthly_revenue|floatformat:0 }}</div>
+                <div class="stat-label">Monthly Revenue</div>
+            </div>
+            <a href="{% url 'reports:sales' %}?period=monthly" class="stat-link">This Month <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-danger">
+            <div class="stat-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ low_stock_count }}</div>
+                <div class="stat-label">Low Stock Items</div>
+            </div>
+            <a href="{% url 'reports:low_stock' %}" class="stat-link">View Items <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-purple">
+            <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ total_staff }}</div>
+                <div class="stat-label">Staff Members</div>
+            </div>
+            <a href="{% url 'accounts:manage_staff' %}" class="stat-link">Manage Staff <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-teal">
+            <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">₹{{ today_revenue|floatformat:0 }}</div>
+                <div class="stat-label">Today's Revenue</div>
+            </div>
+            <a href="{% url 'reports:sales' %}?period=daily" class="stat-link">Today <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="quick-actions-card">
+            <div class="quick-title">Quick Actions</div>
+            <div class="quick-btns">
+                <a href="{% url 'products:create' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-circle me-1"></i>Add Product</a>
+                <a href="{% url 'sales:record' %}" class="btn btn-sm btn-success"><i class="bi bi-cart-plus me-1"></i>New Sale</a>
+                <a href="{% url 'reports:export_sales_excel' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h6 class="chart-title"><i class="bi bi-bar-chart me-2 text-primary"></i>Monthly Revenue Trend</h6>
+            </div>
+            <div class="chart-body">
+                <canvas id="revenueChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h6 class="chart-title"><i class="bi bi-pie-chart me-2 text-success"></i>Category Distribution</h6>
+            </div>
+            <div class="chart-body">
+                <canvas id="categoryChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-6">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h6 class="chart-title"><i class="bi bi-trophy me-2 text-warning"></i>Top Selling Products</h6>
+            </div>
+            <div class="chart-body">
+                <canvas id="topProductsChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h6 class="chart-title"><i class="bi bi-graph-up me-2 text-info"></i>Daily Sales (Last 30 Days)</h6>
+            </div>
+            <div class="chart-body">
+                <canvas id="stockTrendChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Low Stock Products & Recent Transactions -->
+<div class="row g-4">
+    <div class="col-xl-6">
+        <div class="data-card">
+            <div class="data-card-header">
+                <h6 class="data-card-title"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Low Stock Products</h6>
+                <a href="{% url 'reports:low_stock' %}" class="btn btn-sm btn-outline-warning">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0">
+                    <thead>
+                        <tr><th>Product</th><th>Category</th><th>Stock</th><th>Reorder</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for p in low_stock_products|slice:":8" %}
+                        <tr>
+                            <td><strong>{{ p.name }}</strong><br><small class="text-muted">{{ p.sku }}</small></td>
+                            <td>{{ p.category.name|default:"—" }}</td>
+                            <td>
+                                {% if p.quantity == 0 %}
+                                <span class="badge bg-danger">Out of Stock</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">{{ p.quantity }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ p.reorder_level }}</td>
+                            <td><a href="{% url 'inventory:update_stock' p.pk %}" class="btn btn-xs btn-outline-primary">Restock</a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3"><i class="bi bi-check-circle text-success me-2"></i>All products are well-stocked!</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="data-card">
+            <div class="data-card-header">
+                <h6 class="data-card-title"><i class="bi bi-receipt text-info me-2"></i>Recent Sales</h6>
+                <a href="{% url 'sales:list' %}" class="btn btn-sm btn-outline-info">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0">
+                    <thead>
+                        <tr><th>#</th><th>Product</th><th>Qty</th><th>Total</th><th>Staff</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for sale in recent_sales %}
+                        <tr>
+                            <td><small>#{{ sale.pk }}</small></td>
+                            <td>{{ sale.product.name|truncatechars:20 }}</td>
+                            <td>{{ sale.quantity }}</td>
+                            <td class="text-success fw-semibold">₹{{ sale.total_amount }}</td>
+                            <td><small>{{ sale.staff_user.username|default:"—" }}</small></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No sales yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chartDefaults = {
+    responsive: true,
+    plugins: { legend: { labels: { font: { family: 'Inter' } } } }
+};
+
+// Revenue Chart
+const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+new Chart(revenueCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ monthly_labels|safe }},
+        datasets: [{
+            label: 'Revenue (₹)',
+            data: {{ monthly_revenue_data|safe }},
+            backgroundColor: 'rgba(37, 99, 235, 0.8)',
+            borderColor: '#2563eb',
+            borderWidth: 2,
+            borderRadius: 6,
+        }, {
+            label: 'Sales Count',
+            data: {{ monthly_count_data|safe }},
+            type: 'line',
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16,185,129,0.1)',
+            fill: true,
+            yAxisID: 'y1',
+            tension: 0.4,
+        }]
+    },
+    options: {
+        ...chartDefaults,
+        scales: {
+            y: { beginAtZero: true, position: 'left', ticks: { callback: v => '₹' + v.toLocaleString() } },
+            y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
+        }
+    }
+});
+
+// Category Doughnut
+const catCtx = document.getElementById('categoryChart').getContext('2d');
+new Chart(catCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ cat_labels|safe }},
+        datasets: [{ data: {{ cat_counts|safe }}, backgroundColor: ['#2563eb','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316'], borderWidth: 2 }]
+    },
+    options: { ...chartDefaults, cutout: '60%' }
+});
+
+// Top Products
+const topCtx = document.getElementById('topProductsChart').getContext('2d');
+new Chart(topCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ top_product_labels|safe }},
+        datasets: [{ label: 'Units Sold', data: {{ top_product_data|safe }}, backgroundColor: ['#2563eb','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#84cc16'], borderRadius: 4 }]
+    },
+    options: { ...chartDefaults, indexAxis: 'y', scales: { x: { beginAtZero: true } } }
+});
+
+// Stock Trend
+const trendCtx = document.getElementById('stockTrendChart').getContext('2d');
+new Chart(trendCtx, {
+    type: 'line',
+    data: {
+        labels: {{ stock_labels|safe }},
+        datasets: [{ label: 'Daily Sales (₹)', data: {{ stock_data|safe }}, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.1)', fill: true, tension: 0.4, pointRadius: 3 }]
+    },
+    options: { ...chartDefaults, scales: { y: { beginAtZero: true, ticks: { callback: v => '₹' + v } } } }
+});
+</script>
+{% endblock %}

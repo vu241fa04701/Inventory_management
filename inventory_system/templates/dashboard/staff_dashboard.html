@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}Staff Dashboard{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Staff Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-speedometer2 me-2 text-primary"></i>Staff Dashboard</h1>
+    <p class="page-subtitle text-muted">Hello, {{ user.get_full_name|default:user.username }}! Ready to serve customers today?</p>
+</div>
+
+{% if low_stock_count > 0 %}
+<div class="alert alert-warning alert-dismissible fade show d-flex align-items-center">
+    <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+    <div><strong>Heads up!</strong> {{ low_stock_count }} product(s) are running low. Consider updating stock.</div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card stat-card-primary">
+            <div class="stat-icon"><i class="bi bi-box2-fill"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ total_products }}</div>
+                <div class="stat-label">Total Products</div>
+            </div>
+            <a href="{% url 'products:list' %}" class="stat-link">Browse <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-card-success">
+            <div class="stat-icon"><i class="bi bi-cart-check-fill"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ my_sales_today.count|default:"0" }}</div>
+                <div class="stat-label">My Sales Today</div>
+            </div>
+            <a href="{% url 'sales:list' %}" class="stat-link">View <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-card-info">
+            <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">₹{{ my_sales_today.total|floatformat:0|default:"0" }}</div>
+                <div class="stat-label">Today's Revenue</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-card-danger">
+            <div class="stat-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ low_stock_count }}</div>
+                <div class="stat-label">Low Stock Items</div>
+            </div>
+            <a href="{% url 'inventory:list' %}" class="stat-link">View <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-4 mb-4">
+    <div class="col-md-12">
+        <div class="data-card">
+            <div class="data-card-header"><h6 class="data-card-title">Quick Actions</h6></div>
+            <div class="p-3 d-flex gap-3 flex-wrap">
+                <a href="{% url 'sales:record' %}" class="btn btn-primary btn-lg"><i class="bi bi-cart-plus me-2"></i>Record Sale</a>
+                <a href="{% url 'products:list' %}" class="btn btn-outline-primary btn-lg"><i class="bi bi-box2 me-2"></i>Browse Products</a>
+                <a href="{% url 'inventory:list' %}" class="btn btn-outline-warning btn-lg"><i class="bi bi-layers me-2"></i>Update Stock</a>
+                <a href="{% url 'inventory:history' %}" class="btn btn-outline-secondary btn-lg"><i class="bi bi-clock-history me-2"></i>Stock History</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Low Stock & Recent Sales -->
+<div class="row g-4">
+    <div class="col-xl-6">
+        <div class="data-card">
+            <div class="data-card-header">
+                <h6 class="data-card-title"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Low Stock Products</h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0">
+                    <thead><tr><th>Product</th><th>Current Stock</th><th>Reorder At</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for p in low_stock|slice:":10" %}
+                        <tr>
+                            <td><strong>{{ p.name }}</strong></td>
+                            <td>
+                                {% if p.quantity == 0 %}
+                                <span class="badge bg-danger">Out of Stock</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">{{ p.quantity }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ p.reorder_level }}</td>
+                            <td><a href="{% url 'inventory:update_stock' p.pk %}" class="btn btn-xs btn-outline-primary">Update</a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-3"><i class="bi bi-check-circle text-success me-2"></i>All products stocked!</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="data-card">
+            <div class="data-card-header">
+                <h6 class="data-card-title"><i class="bi bi-receipt text-info me-2"></i>My Recent Sales</h6>
+                <a href="{% url 'sales:list' %}" class="btn btn-sm btn-outline-info">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0">
+                    <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Total</th><th>Date</th></tr></thead>
+                    <tbody>
+                        {% for sale in recent_my_sales %}
+                        <tr>
+                            <td><small>#{{ sale.pk }}</small></td>
+                            <td>{{ sale.product.name|truncatechars:22 }}</td>
+                            <td>{{ sale.quantity }}</td>
+                            <td class="text-success fw-semibold">₹{{ sale.total_amount }}</td>
+                            <td><small>{{ sale.date|date:"d M, H:i" }}</small></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No sales recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
